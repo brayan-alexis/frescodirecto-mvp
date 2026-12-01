@@ -6,6 +6,7 @@ import { Boton } from "@/components/fd/boton";
 import { Campo, atributosControl, claseControl } from "@/components/fd/campo";
 import { CampoFoto } from "@/components/fd/campo-foto";
 import { comprimirFoto } from "@/lib/comprimir-foto";
+import { especiesParecidas, type Sugerencia } from "@/lib/especies";
 import { formatoDinero, formatoKg } from "@/lib/formato";
 import {
   CAMPOS_PUBLICAR,
@@ -25,8 +26,13 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+type EspecieLista = Pick<FilaEspecie, "id" | "nombre" | "otros_nombres">;
+
 type Props = {
-  especies: Pick<FilaEspecie, "id" | "nombre">[];
+  /** Las especies de la lista, en orden alfabético, sin «Otra especie». */
+  especies: EspecieLista[];
+  /** id de la fila «Otra especie»; null si no existe (no se ofrece la opción). */
+  otraEspecieId: number | null;
   usuarioId: string;
   horaInicial: string; // "AAAA-MM-DDTHH:mm" en hora de Sonora, calculada en el servidor
 };
@@ -36,14 +42,18 @@ type Foto = { blob: Blob; url: string };
 
 const MAX_NOTAS = 280;
 const AYUDA_NOTAS = "Sin teléfonos ni correos: el contacto se comparte al aceptar un pedido pagado.";
+const MAX_ESPECIE_OTRA = 40;
+const AYUDA_OTRA = "Escribe el nombre común, sin números. En los filtros del catálogo aparece en «Otras».";
 
 /**
  * Publicar captura. Devuelve el formulario con su barra de acción fija adentro:
  * la barra queda abajo mientras se llenan los campos.
  */
-export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) {
+export function FormularioPublicar({ especies, otraEspecieId, usuarioId, horaInicial }: Props) {
   const router = useRouter();
   const [especie, setEspecie] = useState("");
+  // Lo que escribe el pescador cuando elige «Otra especie».
+  const [especieOtra, setEspecieOtra] = useState("");
   const [kg, setKg] = useState("");
   const [precio, setPrecio] = useState("");
   const [capturadaEn, setCapturadaEn] = useState(horaInicial);
@@ -58,6 +68,10 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
   const [foto, setFoto] = useState<Foto | null>(null);
   // Ruta ya subida de esta foto: si la base rechaza un dato, el reintento no la sube otra vez.
   const [rutaSubida, setRutaSubida] = useState<string | null>(null);
+
+  const esOtra = otraEspecieId != null && especie === String(otraEspecieId);
+  // Especies de la lista que se parecen a lo escrito: así no se publica como «Otra» una que ya existe.
+  const sugerencias = esOtra ? especiesParecidas(especieOtra, especies) : [];
 
   useEffect(() => () => {
     if (foto) URL.revokeObjectURL(foto.url);
@@ -93,11 +107,26 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
     }
   };
 
+  // Tocar una sugerencia la elige en la lista y deja el foco en el select.
+  const elegirSugerida = (id: number) => {
+    setEspecie(String(id));
+    setEspecieOtra("");
+    setErrores((previos) => ({ ...previos, especie: undefined, especie_otra: undefined }));
+    document.getElementById("especie")?.focus();
+  };
+
   const publicar = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (enviandoRef.current) return;
 
-    const vacios = camposVacios({ especie, kg, precio, capturada_en: capturadaEn, foto: foto != null });
+    const vacios = camposVacios({
+      especie,
+      especie_otra: esOtra ? especieOtra : null,
+      kg,
+      precio,
+      capturada_en: capturadaEn,
+      foto: foto != null,
+    });
     if (vacios.length > 0 || !foto) {
       fallar(
         Object.fromEntries(
@@ -137,10 +166,11 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
       p_foto_path: ruta,
       p_capturada_en: horaSonoraAIso(capturadaEn),
       p_notas: notasLimpias || null,
+      p_especie_otra: esOtra ? especieOtra.trim() : null,
     });
 
     if (error) {
-      const { destino, mensaje } = ubicarError(leerErrorRpc(error), precioKg);
+      const { destino, mensaje } = ubicarError(leerErrorRpc(error), precioKg, esOtra);
       fallar({ [destino]: mensaje });
       enviandoRef.current = false;
       setEnviando(false);
@@ -151,7 +181,9 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
   };
 
   // Resumen de la barra con lo escrito; solo para mostrar.
-  const nombreEspecie = especies.find((e) => String(e.id) === especie)?.nombre;
+  const nombreEspecie = esOtra
+    ? especieOtra.trim() || "Otra especie"
+    : especies.find((e) => String(e.id) === especie)?.nombre;
   const kgEscritos = leerDecimal(kg);
   const precioEscrito = leerDecimal(precio);
   const hayResumen = nombreEspecie != null || kgEscritos != null || precioEscrito != null;
@@ -181,8 +213,30 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
               {e.nombre}
             </option>
           ))}
+          {otraEspecieId != null && <option value={otraEspecieId}>Otra especie…</option>}
         </select>
       </Campo>
+
+      {esOtra && (
+        <div className="flex flex-col gap-3">
+          <Campo
+            id="especie_otra"
+            etiqueta="¿Qué especie es?"
+            ayuda={AYUDA_OTRA}
+            error={errores.especie_otra}
+            name="especie_otra"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="sentences"
+            enterKeyHint="done"
+            maxLength={MAX_ESPECIE_OTRA}
+            placeholder="Botete"
+            value={especieOtra}
+            onChange={(e) => setEspecieOtra(e.target.value)}
+          />
+          <SugerenciasEspecie sugerencias={sugerencias} alElegir={elegirSugerida} />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 items-start gap-3">
         <Campo
@@ -283,5 +337,38 @@ export function FormularioPublicar({ especies, usuarioId, horaInicial }: Props) 
         </Boton>
       </BarraAccion>
     </form>
+  );
+}
+
+/** «¿Es alguna de estas?»: especies de la lista parecidas a lo escrito. Se anuncia sin mover el foco. */
+function SugerenciasEspecie({
+  sugerencias,
+  alElegir,
+}: {
+  sugerencias: Sugerencia<EspecieLista>[];
+  alElegir: (id: number) => void;
+}) {
+  return (
+    <div aria-live="polite">
+      {sugerencias.length > 0 && (
+        <div
+          role="group"
+          aria-labelledby="sugerencias-especie"
+          className="flex flex-col gap-2 rounded-lg bg-surface-sunken p-3"
+        >
+          <p id="sugerencias-especie" className="text-sm font-bold text-ink">
+            ¿Es alguna de estas?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {sugerencias.map(({ especie, otroNombre }) => (
+              <Boton key={especie.id} variante="secundario" onClick={() => alElegir(especie.id)}>
+                {especie.nombre}
+                {otroNombre && <span className="font-normal text-ink-muted">({otroNombre})</span>}
+              </Boton>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -44,6 +44,29 @@ test("camposVacios: en el orden del formulario", () => {
   );
 });
 
+test("camposVacios: con «Otra especie» el nombre escrito es obligatorio", () => {
+  assert.deepEqual(camposVacios({ ...lleno, especie_otra: "Botete" }), []);
+  assert.deepEqual(camposVacios({ ...lleno, especie_otra: null }), []);
+  assert.deepEqual(camposVacios({ ...lleno, especie_otra: "  " }), ["especie_otra"]);
+  assert.deepEqual(camposVacios({ ...lleno, especie_otra: "", kg: "" }), ["especie_otra", "kg"]);
+});
+
+test("ubicarError: con «Otra especie», el error de especie va junto al nombre escrito", () => {
+  assert.equal(MENSAJES_INCOMPLETO.especie_otra, "Dato incompleto. Escribe el nombre de la especie.");
+  const vacio = { mensaje: "Dato incompleto: escribe el nombre de la especie.", codigo: "DATO_INCOMPLETO", campo: "especie" } as const;
+  assert.deepEqual(ubicarError(vacio, null, true), {
+    destino: "especie_otra",
+    mensaje: MENSAJES_INCOMPLETO.especie_otra,
+  });
+  const protegida = "Esta especie no se puede vender: está protegida o reservada a la pesca deportiva.";
+  assert.deepEqual(ubicarError({ mensaje: protegida, codigo: "DATO_INVALIDO", campo: "especie" }, null, true), {
+    destino: "especie_otra",
+    mensaje: protegida,
+  });
+  // Con una especie de la lista, el error sigue junto al select.
+  assert.equal(ubicarError(vacio).destino, "especie");
+});
+
 test("ubicarError: DATO_INCOMPLETO usa el texto del sistema de diseño junto a su campo", () => {
   const kg = "Dato incompleto: los kilogramos deben ser mayores a 0.";
   assert.deepEqual(ubicarError({ mensaje: kg, codigo: "DATO_INCOMPLETO", campo: "kg" }), {

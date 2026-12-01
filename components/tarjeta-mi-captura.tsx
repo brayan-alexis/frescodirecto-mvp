@@ -1,5 +1,6 @@
 import { FotoCaptura } from "@/components/foto-captura";
 import { estadoCaptura, horasDesde, type EstadoVista } from "@/lib/capturas";
+import { nombreEspecie } from "@/lib/especies";
 import { formatoDinero, formatoKg, haceCuanto, horaSonora } from "@/lib/formato";
 import type { MiCaptura } from "@/lib/tipos";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ const ESTADOS: Record<EstadoVista, { texto: string; icono: LucideIcon; clase: st
 
 /** Fila compacta del historial de Mis capturas: especie, kg de publicados, precio, cuándo y estado. */
 export function TarjetaMiCaptura({ captura, foto, ahora }: Props) {
-  const especie = captura.especies?.nombre ?? "Especie";
+  const especie = nombreEspecie(captura);
   const { texto, icono: Icono, clase } = ESTADOS[estadoCaptura(captura, ahora)];
   const horas = horasDesde(captura.capturada_en, ahora);
   // Con más de 24 h, la fecha dice más que "hace 650 h".

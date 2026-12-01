@@ -6,6 +6,7 @@ import { EsqueletoTarjetas } from "@/components/fd/esqueleto-tarjetas";
 import { EstadoVacio } from "@/components/fd/estado-vacio";
 import { TarjetaCaptura } from "@/components/fd/tarjeta-captura";
 import { estadoCaptura } from "@/lib/capturas";
+import { nombreEspecie } from "@/lib/especies";
 import { formatoEstrellas, formatoReputacion, horaSonora } from "@/lib/formato";
 import { urlFoto } from "@/lib/fotos";
 import { exigirRol, type Perfil } from "@/lib/sesion";
@@ -188,7 +189,7 @@ function ListaCapturas({
                 <TarjetaCaptura
                   captura={{
                     id: c.id,
-                    especie: c.especies?.nombre ?? "Especie",
+                    especie: nombreEspecie(c),
                     pescador: perfil.nombre,
                     cooperativa: perfil.negocio,
                     kg_disponibles: c.kg_disponibles,

@@ -77,6 +77,81 @@ begin
   raise notice 'Fuga cumple: las notas de una captura no aceptan teléfonos ni correos';
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- P01b · F1 válido: «Otra especie» con un nombre que no está en la lista, y con
+-- un otro nombre de la lista ("curvina" se publica como Corvina).
+-- P02b · F1 inválido: especie protegida, teléfono en lugar del nombre y vacío.
+-- Las capturas de esta prueba se retiran al final para no mover las siguientes.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_otra int := (select id from public.especies where es_otra);
+  v public.capturas; v2 public.capturas;
+  v_msg text; v_det text; v_hint text;
+begin
+  v := public.publicar_captura(v_otra, 6, 120, auth.uid()::text || '/prueba-p01b.jpg',
+    now() - interval '1 hour', null, '  botete   ');
+  if v.especie_id <> v_otra or v.especie_otra is distinct from 'Botete'
+     or (select especie from public.catalogo_del_dia() c where c.id = v.id) is distinct from 'Botete'
+     or (select especie from public.detalle_captura(v.id)) is distinct from 'Botete' then
+    raise exception 'P01b FALLA: Botete mal guardado (especie %, nombre %)', v.especie_id, v.especie_otra;
+  end if;
+  raise notice 'P01b cumple: «Otra especie» se publica con el nombre escrito y el catálogo lo muestra';
+
+  v2 := public.publicar_captura(v_otra, 4, 95, auth.uid()::text || '/prueba-p01b-2.jpg',
+    now() - interval '1 hour', null, 'Curvina');
+  if v2.especie_id <> (select id from public.especies where nombre = 'Corvina') or v2.especie_otra is not null then
+    raise exception 'P01b FALLA: "Curvina" no se publicó como Corvina (especie %)', v2.especie_id;
+  end if;
+  raise notice 'P01b cumple: "Curvina" se publica como Corvina';
+  perform public.retirar_captura(v.id);
+  perform public.retirar_captura(v2.id);
+
+  begin
+    perform public.publicar_captura(v_otra, 6, 120, auth.uid()::text || '/x.jpg', null, null, 'Dorado');
+  exception when others then
+    get stacked diagnostics v_msg = message_text, v_det = pg_exception_detail, v_hint = pg_exception_hint;
+  end;
+  if v_msg is distinct from 'Esta especie no se puede vender: está protegida o reservada a la pesca deportiva.'
+     or v_det <> 'DATO_INVALIDO' or v_hint <> 'especie' then
+    raise exception 'P02b FALLA (dorado): %', coalesce(v_msg, 'no hubo error');
+  end if;
+
+  v_msg := null;
+  begin
+    perform public.publicar_captura(v_otra, 6, 120, auth.uid()::text || '/x.jpg', null, null, 'Marlín azul');
+  exception when others then v_msg := sqlerrm;
+  end;
+  if v_msg not like 'Esta especie no se puede vender%' then
+    raise exception 'P02b FALLA (marlín azul): %', coalesce(v_msg, 'no hubo error');
+  end if;
+  raise notice 'P02b cumple: las especies protegidas no se publican';
+
+  v_msg := null;
+  begin
+    perform public.publicar_captura(v_otra, 6, 120, auth.uid()::text || '/x.jpg', null, null, '622 123 4567');
+  exception when others then
+    get stacked diagnostics v_msg = message_text, v_hint = pg_exception_hint;
+  end;
+  if v_msg is distinct from 'Escribe solo el nombre de la especie: de 2 a 40 letras, sin números ni símbolos.'
+     or v_hint <> 'especie' then
+    raise exception 'Fuga FALLA: aceptó un teléfono como nombre de especie (%)', coalesce(v_msg, 'sin error');
+  end if;
+  raise notice 'Fuga cumple: el nombre de «Otra especie» no acepta números';
+
+  v_msg := null;
+  begin
+    perform public.publicar_captura(v_otra, 6, 120, auth.uid()::text || '/x.jpg', null, null, '   ');
+  exception when others then
+    get stacked diagnostics v_msg = message_text, v_det = pg_exception_detail, v_hint = pg_exception_hint;
+  end;
+  if v_msg is distinct from 'Dato incompleto: escribe el nombre de la especie.'
+     or v_det <> 'DATO_INCOMPLETO' or v_hint <> 'especie' then
+    raise exception 'P02b FALLA (nombre vacío): %', coalesce(v_msg, 'no hubo error');
+  end if;
+  raise notice 'P02b cumple: «Otra especie» sin nombre es dato incompleto';
+end $$;
+
 -- Pescador pendiente de aprobación no puede publicar
 reset role;
 select set_config('request.jwt.claims', json_build_object('sub',

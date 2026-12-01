@@ -49,17 +49,21 @@ async function Contenido() {
   const supabase = await createClient();
   const { data: especies, error } = await supabase
     .from("especies")
-    .select("id, nombre")
+    .select("id, nombre, otros_nombres, es_otra")
     .eq("activa", true)
     .order("nombre")
-    .overrideTypes<Pick<FilaEspecie, "id" | "nombre">[], { merge: false }>();
+    .overrideTypes<Pick<FilaEspecie, "id" | "nombre" | "otros_nombres" | "es_otra">[], { merge: false }>();
 
   if (error) return <ErrorCarga titulo="No pudimos cargar las especies" href="/pescador/publicar" />;
+
+  // «Otra especie» no va en orden alfabético: el formulario la pone al final de la lista.
+  const lista = especies ?? [];
 
   // La hora inicial sale del servidor para que coincida al hidratar.
   return (
     <FormularioPublicar
-      especies={especies ?? []}
+      especies={lista.filter((e) => !e.es_otra)}
+      otraEspecieId={lista.find((e) => e.es_otra)?.id ?? null}
       usuarioId={perfil.id}
       horaInicial={horaLocalSonora(new Date())}
     />
