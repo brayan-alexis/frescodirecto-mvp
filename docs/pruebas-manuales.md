@@ -16,7 +16,7 @@ Sirve para tomar las evidencias de FrescoDirecto IA sin ayuda. Cada prueba dice 
 
 ## Orden recomendado
 
-**P03, P04, P01, P02, P05, P06, P06b (opcional), P07, P09, P10 y P08.**
+**P03, P04, P01, P01b (opcional), P02, P02b (opcional), P05, P06, P06b (opcional), P07, P09, P10 y P08.**
 
 - P03 espera la Sierra con 30 kg, así que va antes de P05, que le descuenta 10 kg.
 - P07 usa el pedido que se crea en P05.
@@ -57,6 +57,27 @@ Resultado esperado:
 
 La captura debe mostrar el aviso y la Cabrilla en la lista.
 
+## P01b · Publicar una especie que no está en la lista (F1, prueba extra opcional)
+
+- **Cuenta:** `fd.pescador1` · **Inicio:** `/pescador/publicar`
+- **Evidencia:** `E01b_F1_otra-especie.png`
+
+Pasos:
+
+1. En **Especie** elige **Otra especie…**, la última de la lista.
+2. En **¿Qué especie es?** escribe `curv`. Debajo aparece **¿Es alguna de estas?** con **Corvina (curvina)**. No la toques.
+3. Borra lo escrito y escribe `Botete`. Ya no hay sugerencias: el botete no está en la lista.
+4. En **kg** escribe `6` y en **Precio por kg** `120`. Deja la **Hora de captura** como viene.
+5. Toca **Tomar foto**, toma o elige una foto y toca **Publicar captura**.
+
+Resultado esperado:
+
+- Te lleva a **Mis capturas** con el aviso **"Captura publicada."** y el **Botete** con 6 kg a $120/kg.
+- En el catálogo (`/`) aparece la píldora **Otras · 1**. Al tocarla queda solo el Botete de Juan Valenzuela, y su detalle dice **Botete**.
+- Si en el paso 2 tocas **Corvina (curvina)**, la especie cambia a Corvina y el campo de texto desaparece.
+
+La captura debe mostrar el Botete en el catálogo con la píldora **Otras · 1** elegida.
+
 ## P02 · Publicar sin foto (F1, caso inválido)
 
 - **Cuenta:** `fd.pescador1` · **Inicio:** `/pescador/publicar`
@@ -75,6 +96,24 @@ Resultado esperado:
 
 La captura debe mostrar el mensaje junto a Foto.
 
+## P02b · Especie protegida (F1, caso inválido, prueba extra opcional)
+
+- **Cuenta:** `fd.pescador1` · **Inicio:** `/pescador/publicar`
+- **Evidencia:** `E02b_F1_especie-protegida.png`
+
+Pasos:
+
+1. En **Especie** elige **Otra especie…** y en **¿Qué especie es?** escribe `Dorado`.
+2. Llena **kg** (`6`), **Precio por kg** (`120`) y la foto, y toca **Publicar captura**.
+
+Resultado esperado:
+
+- Debajo de **¿Qué especie es?** aparece en rojo **"Esta especie no se puede vender: está protegida o reservada a la pesca deportiva."**
+- No se guarda nada: en **Mis capturas** no hay una captura nueva.
+- Con `622 123 4567` en lugar del nombre, el mensaje es **"Escribe solo el nombre de la especie: de 2 a 40 letras, sin números ni símbolos."**
+
+La captura debe mostrar el mensaje junto a ¿Qué especie es?
+
 ## P03 · Filtros del catálogo (F2)
 
 - **Cuenta:** visitante (sin iniciar sesión) · **Inicio:** `/`
@@ -82,13 +121,14 @@ La captura debe mostrar el mensaje junto a Foto.
 
 Pasos:
 
-1. Toca el filtro **Especie** y elige **Sierra**.
+1. Toca la píldora **Sierra · 1**. Las píldoras muestran solo las especies que tienen capturas hoy, con su número.
 2. Toca el filtro **Precio** y elige **Hasta $100/kg**.
 3. Toca el filtro **Horas** y elige **Menos de 12 h**.
 
 Resultado esperado:
 
 - Queda una sola tarjeta: la **Sierra de Juan Valenzuela**, con **30 kg** disponibles, **$95/kg** y su reputación **★ 4.3 (11)**.
+- Las píldoras quedan en **Todas · 1** y **Sierra · 1**.
 - La dirección de la página lleva los filtros (`?especie=…&precio=100&horas=12`).
 
 ## P04 · Catálogo sin resultados (F2, caso inválido)
@@ -98,13 +138,13 @@ Resultado esperado:
 
 Pasos:
 
-1. Toca el filtro **Especie** y elige **Lenguado**.
+1. En **Buscar especie** escribe `lenguado`.
 
 Resultado esperado:
 
-- Aparece **"No hay capturas con esos filtros."** y el botón **Quitar filtros**.
-- El Lenguado se capturó hace 30 h, así que ya no está en el catálogo del día.
-- Al tocar **Quitar filtros** vuelve la lista completa.
+- Aparece **"No hay capturas con esos filtros."** y el botón **Quitar filtros**. La dirección termina en `?q=lenguado`.
+- El Lenguado se capturó hace 30 h, así que ya no está en el catálogo del día: tampoco tiene píldora.
+- Al tocar **Quitar filtros** vuelve la lista completa y el campo de búsqueda queda vacío.
 
 ## P05 · Pedir y pagar (F3)
 
@@ -248,5 +288,5 @@ Resultado esperado:
 
 ## Al terminar
 
-- Reúne las capturas con los nombres indicados: diez pruebas, más la P06b si la hiciste.
+- Reúne las capturas con los nombres indicados: diez pruebas, más las opcionales (P01b, P02b y P06b) si las hiciste.
 - Para dejar la demo limpia, vuelve a **Reiniciar demo** como `fd.admin`.

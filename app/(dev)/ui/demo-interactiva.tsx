@@ -12,13 +12,14 @@ import { cn } from "@/lib/utils";
 import { Check, List, Plus, Truck, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+// Píldoras como las arma especiesDelDia: especies con capturas y «Otras» al final.
 const ESPECIES = [
-  { id: 1, nombre: "Sierra" },
-  { id: 2, nombre: "Cabrilla" },
-  { id: 3, nombre: "Huachinango" },
-  { id: 4, nombre: "Camarón" },
-  { id: 5, nombre: "Pulpo" },
-  { id: 6, nombre: "Lenguado" },
+  { id: 1, nombre: "Cabrilla", capturas: 1 },
+  { id: 2, nombre: "Corvina", capturas: 2 },
+  { id: 3, nombre: "Huachinango", capturas: 1 },
+  { id: 4, nombre: "Jurel", capturas: 3 },
+  { id: 5, nombre: "Sierra", capturas: 2 },
+  { id: 14, nombre: "Otras", capturas: 1 },
 ];
 
 /** Las piezas con estado: botones ocupados, campos, foto, filtros y navegación. */
@@ -26,7 +27,8 @@ export function DemoInteractiva() {
   const [ocupado, setOcupado] = useState(false);
   const [kg, setKg] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
-  const [filtros, setFiltros] = useState<ValoresFiltros>({ especie: null, precio: null, horas: null });
+  const [filtros, setFiltros] = useState<ValoresFiltros>({ especie: null, q: null, precio: null, horas: null });
+  const [busqueda, setBusqueda] = useState("");
 
   useEffect(
     () => () => {
@@ -127,7 +129,18 @@ export function DemoInteractiva() {
 
       <Seccion titulo="Filtros">
         <div className="-mx-4">
-          <Filtros especies={ESPECIES} filtros={filtros} alCambiar={(c) => setFiltros((f) => ({ ...f, ...c }))} />
+          <Filtros
+            especies={ESPECIES}
+            total={10}
+            filtros={filtros}
+            alCambiar={(c) => {
+              if (c.q === null) setBusqueda("");
+              setFiltros((f) => ({ ...f, ...c }));
+            }}
+            texto={busqueda}
+            alCambiarTexto={setBusqueda}
+            alBuscar={() => setFiltros((f) => ({ ...f, especie: null, q: busqueda.trim() || null }))}
+          />
         </div>
         <p className="break-all font-mono text-sm text-ink-muted">{JSON.stringify(filtros)}</p>
       </Seccion>

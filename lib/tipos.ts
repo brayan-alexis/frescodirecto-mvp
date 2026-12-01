@@ -21,6 +21,8 @@ export interface FilaEspecie {
   id: number;
   nombre: string;
   activa: boolean;
+  otros_nombres: string[]; // nombres locales para buscar ("curvina")
+  es_otra: boolean; // la fila «Otra especie»: el nombre lo escribe el pescador
 }
 
 export interface FilaPerfil {
@@ -38,6 +40,7 @@ export interface FilaCaptura {
   id: string;
   pescador_id: string;
   especie_id: number;
+  especie_otra: string | null; // el nombre escrito, si la especie es «Otra especie»
   kg_publicados: number;
   kg_disponibles: number;
   precio_kg: number;

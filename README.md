@@ -13,8 +13,8 @@ Equipo: Marco Antonio Blasco Esquer, Brayan Alexis Fajardo Ortiz e Itzel Yacquel
 
 | Función | Quién | Qué hace |
 | --- | --- | --- |
-| F1. Publicar captura | Pescador aprobado | Especie, kg, precio, hora y foto. La hora de publicación la pone el servidor |
-| F2. Catálogo del día | Cualquiera | Capturas de menos de 24 h con kg disponibles, con filtros por especie, precio y horas, y la reputación del pescador |
+| F1. Publicar captura | Pescador aprobado | Especie de la lista (13 comunes en Guaymas y San Carlos) u «Otra especie» escrita, kg, precio, hora y foto. La hora de publicación la pone el servidor |
+| F2. Catálogo del día | Cualquiera | Capturas de menos de 24 h con kg disponibles, con búsqueda por especie, filtros por especie, precio y horas, y la reputación del pescador |
 | F3. Pedido con pago protegido | Restaurante | Descuenta los kg sin sobreventa, cobra en la app (valor del pescado más 5 % de comisión) y retiene el pago |
 | F4. Seguimiento y recepción | Pescador y restaurante | El pescador acepta o rechaza y marca entregado. El restaurante confirma conforme, lo que libera el pago, o reporta una incidencia, que deja el pago en disputa |
 | F5. Calificación del pescador | Restaurante | De 1 a 5 estrellas después de recibir; promedio público con 3 o más calificaciones |
